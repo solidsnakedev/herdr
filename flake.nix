@@ -45,5 +45,29 @@
             };
           };
         });
+
+      devShells = forAllSystems (system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          libghostty-vt = ghostty.packages.${system}.libghostty-vt;
+        in
+        {
+          # `nix develop` mirrors what `just ci` needs. Env vars route cargo
+          # to the prebuilt libghostty-vt so zig isn't required for normal dev.
+          default = pkgs.mkShell {
+            packages = [
+              pkgs.rustc
+              pkgs.cargo
+              pkgs.clippy
+              pkgs.rustfmt
+              pkgs.cargo-nextest
+              pkgs.just
+              pkgs.python3
+            ];
+
+            HERDR_LIBGHOSTTY_VT_LIB_DIR = "${libghostty-vt}/lib";
+            HERDR_LIBGHOSTTY_VT_LINK = "dylib";
+          };
+        });
     };
 }

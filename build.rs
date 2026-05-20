@@ -35,6 +35,17 @@ fn main() {
     println!("cargo:rerun-if-changed=vendor/libghostty-vt/VERSION");
     println!("cargo:rerun-if-env-changed=LIBGHOSTTY_VT_OPTIMIZE");
     println!("cargo:rerun-if-env-changed=LIBGHOSTTY_VT_SIMD");
+    println!("cargo:rerun-if-env-changed=HERDR_LIBGHOSTTY_VT_LIB_DIR");
+    println!("cargo:rerun-if-env-changed=HERDR_LIBGHOSTTY_VT_LINK");
+
+    // Skip the bundled zig build when a prebuilt libghostty-vt is provided
+    // (e.g. by Nix consuming ghostty's own libghostty-vt package output).
+    if let Ok(lib_dir) = env::var("HERDR_LIBGHOSTTY_VT_LIB_DIR") {
+        let kind = env::var("HERDR_LIBGHOSTTY_VT_LINK").unwrap_or_else(|_| "dylib".into());
+        println!("cargo:rustc-link-search=native={lib_dir}");
+        println!("cargo:rustc-link-lib={kind}=ghostty-vt");
+        return;
+    }
 
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let vendored_dir = manifest_dir.join("vendor/libghostty-vt");
